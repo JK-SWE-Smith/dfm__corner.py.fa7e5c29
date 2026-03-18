@@ -965,7 +965,7 @@ def param_indices_from_axis(fig, i):
     ndim = int(np.sqrt(len(fig.axes)))
 
     ix = range(ndim)[(i % ndim)]
-    iy = range(ndim)[(i // ndim) - ndim]
+    iy = range(ndim)[i - ndim]
 
     return ix, iy
 
