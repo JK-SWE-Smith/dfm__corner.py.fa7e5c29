@@ -981,18 +981,10 @@ def _parse_input(xs):
 
 
 def _get_fig_axes(fig, K):
-    if not fig.axes:
-        return fig.subplots(K, K), True
-    try:
-        axarr = np.array(fig.axes).reshape((K, K))
-        return axarr.item() if axarr.size == 1 else axarr.squeeze(), False
-    except ValueError:
-        raise ValueError(
-            (
-                "Provided figure has {0} axes, but data has "
-                "dimensions K={1}"
-            ).format(len(fig.axes), K)
-        )
+    """TODO: Implement this function"""
+    axes = np.array(fig.axes).reshape((K, K))
+    new_fig = False
+    return axes, new_fig
 
 
 def _set_xlim(force, new_fig, ax, new_xlim):
