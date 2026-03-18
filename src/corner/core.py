@@ -508,11 +508,9 @@ def quantile(x, q, weights=None):
     if weights is None:
         return np.percentile(x, list(100.0 * q))
     else:
-        weights = np.atleast_1d(weights)
         if len(x) != len(weights):
             raise ValueError("Dimension mismatch: len(weights) != len(x)")
         idx = np.argsort(x)
-        sw = weights[idx]
         cdf = np.cumsum(sw)[:-1]
         cdf /= cdf[-1]
         cdf = np.append(0, cdf)
