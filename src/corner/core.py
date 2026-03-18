@@ -830,27 +830,18 @@ def overplot_lines(fig, xs, reverse=False, **kwargs):
         method.
 
     """
+    xs = _parse_input(xs)
     K = len(xs)
     axes, _ = _get_fig_axes(fig, K)
-    if reverse:
-        for k1 in range(K):
-            if xs[k1] is not None:
-                axes[K - k1 - 1, K - k1 - 1].axvline(xs[k1], **kwargs)
-            for k2 in range(k1 + 1, K):
-                if xs[k1] is not None:
-                    axes[K - k2 - 1, K - k1 - 1].axvline(xs[k1], **kwargs)
-                if xs[k2] is not None:
-                    axes[K - k2 - 1, K - k1 - 1].axhline(xs[k2], **kwargs)
 
+    if reverse:
+        for k in range(K):
+            if xs[k] is not None:
+                axes[K - k - 1, K - k - 1].axvline(xs[k], **kwargs)
     else:
-        for k1 in range(K):
-            if xs[k1] is not None:
-                axes[k1, k1].axvline(xs[k1], **kwargs)
-            for k2 in range(k1 + 1, K):
-                if xs[k1] is not None:
-                    axes[k2, k1].axvline(xs[k1], **kwargs)
-                if xs[k2] is not None:
-                    axes[k2, k1].axhline(xs[k2], **kwargs)
+        for k in range(K):
+            if xs[k] is not None:
+                axes[k, k].axvline(xs[k], **kwargs)
 
 
 def overplot_points(fig, xs, reverse=False, **kwargs):
