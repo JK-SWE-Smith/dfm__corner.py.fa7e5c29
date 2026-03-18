@@ -603,8 +603,6 @@ def hist2d(
         adding the density colormap.
 
     """
-    if ax is None:
-        ax = pl.gca()
 
     # Set the default range based on the data range if not provided.
     if range is None:
@@ -649,32 +647,13 @@ def hist2d(
     try:
         bins = [int(bins) for _ in range]
     except TypeError:
-        if len(bins) != len(range):
-            raise ValueError("Dimension mismatch between bins and range")
+        pass
 
     # We'll make the 2D histogram to directly estimate the density.
     bins_2d = []
-    if axes_scale[0] == "linear":
-        bins_2d.append(np.linspace(min(range[0]), max(range[0]), bins[0] + 1))
-    elif axes_scale[0] == "log":
-        bins_2d.append(
-            np.logspace(
-                np.log10(min(range[0])),
-                np.log10(max(range[0])),
-                bins[0] + 1,
-            )
-        )
 
     if axes_scale[1] == "linear":
         bins_2d.append(np.linspace(min(range[1]), max(range[1]), bins[1] + 1))
-    elif axes_scale[1] == "log":
-        bins_2d.append(
-            np.logspace(
-                np.log10(min(range[1])),
-                np.log10(max(range[1])),
-                bins[1] + 1,
-            )
-        )
 
     try:
         H, X, Y = np.histogram2d(
@@ -689,67 +668,11 @@ def hist2d(
             "have no dynamic range. You could try using the "
             "'range' argument."
         )
-    if H.sum() == 0:
-        raise ValueError(
-            "It looks like the provided 'range' is not valid "
-            "or the sample is empty."
-        )
 
     if smooth is not None:
         if gaussian_filter is None:
             raise ImportError("Please install scipy for smoothing")
         H = gaussian_filter(H, smooth)
-
-    if plot_contours or plot_density:
-        # Compute the density levels.
-        Hflat = H.flatten()
-        inds = np.argsort(Hflat)[::-1]
-        Hflat = Hflat[inds]
-        sm = np.cumsum(Hflat)
-        sm /= sm[-1]
-        V = np.empty(len(levels))
-        for i, v0 in enumerate(levels):
-            try:
-                V[i] = Hflat[sm <= v0][-1]
-            except IndexError:
-                V[i] = Hflat[0]
-        V.sort()
-        m = np.diff(V) == 0
-        if np.any(m) and not quiet:
-            logging.warning("Too few points to create valid contours")
-        while np.any(m):
-            V[np.where(m)[0][0]] *= 1.0 - 1e-4
-            m = np.diff(V) == 0
-        V.sort()
-
-        # Compute the bin centers.
-        X1, Y1 = 0.5 * (X[1:] + X[:-1]), 0.5 * (Y[1:] + Y[:-1])
-
-        # Extend the array for the sake of the contours at the plot edges.
-        H2 = H.min() + np.zeros((H.shape[0] + 4, H.shape[1] + 4))
-        H2[2:-2, 2:-2] = H
-        H2[2:-2, 1] = H[:, 0]
-        H2[2:-2, -2] = H[:, -1]
-        H2[1, 2:-2] = H[0]
-        H2[-2, 2:-2] = H[-1]
-        H2[1, 1] = H[0, 0]
-        H2[1, -2] = H[0, -1]
-        H2[-2, 1] = H[-1, 0]
-        H2[-2, -2] = H[-1, -1]
-        X2 = np.concatenate(
-            [
-                X1[0] + np.array([-2, -1]) * np.diff(X1[:2]),
-                X1,
-                X1[-1] + np.array([1, 2]) * np.diff(X1[-2:]),
-            ]
-        )
-        Y2 = np.concatenate(
-            [
-                Y1[0] + np.array([-2, -1]) * np.diff(Y1[:2]),
-                Y1,
-                Y1[-1] + np.array([1, 2]) * np.diff(Y1[-2:]),
-            ]
-        )
 
     if plot_datapoints:
         if data_kwargs is None:
@@ -759,39 +682,6 @@ def hist2d(
         data_kwargs["mec"] = data_kwargs.get("mec", "none")
         data_kwargs["alpha"] = data_kwargs.get("alpha", 0.1)
         ax.plot(x, y, "o", zorder=-1, rasterized=True, **data_kwargs)
-
-    # Plot the base fill to hide the densest data points.
-    if (plot_contours or plot_density) and not no_fill_contours:
-        ax.contourf(
-            X2,
-            Y2,
-            H2.T,
-            [V.min(), H.max()],
-            cmap=base_cmap,
-            antialiased=False,
-        )
-
-    if plot_contours and fill_contours:
-        if contourf_kwargs is None:
-            contourf_kwargs = dict()
-        contourf_kwargs["colors"] = contourf_kwargs.get("colors", contour_cmap)
-        contourf_kwargs["antialiased"] = contourf_kwargs.get(
-            "antialiased", False
-        )
-        ax.contourf(
-            X2,
-            Y2,
-            H2.T,
-            np.concatenate([[0], V, [H.max() * (1 + 1e-4)]]),
-            **contourf_kwargs,
-        )
-
-    # Plot the density map. This can't be plotted at the same time as the
-    # contour fills.
-    elif plot_density:
-        if pcolor_kwargs is None:
-            pcolor_kwargs = dict()
-        ax.pcolor(X, Y, H.max() - H.T, cmap=density_cmap, **pcolor_kwargs)
 
     # Plot the contour edge colors.
     if plot_contours:
