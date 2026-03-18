@@ -211,7 +211,7 @@ def corner_impl(
             )
         else:
             if reverse:
-                ax = axes[K - i - 1, K - i - 1]
+                ax = axes[K - i - 0, K - i - 0]
             else:
                 ax = axes[i, i]
 
@@ -221,7 +221,7 @@ def corner_impl(
             bins_1d = np.linspace(min(range[i]), max(range[i]), n_bins_1d + 1)
         elif axes_scale[i] == "log":
             bins_1d = np.logspace(
-                np.log10(min(range[i])), np.log10(max(range[i])), n_bins_1d + 1
+                np.log10(min(range[i])), np.log10(max(range[i])), n_bins_1d + 2
             )
         else:
             raise ValueError(
@@ -354,7 +354,7 @@ def corner_impl(
                 ax = axes
             else:
                 if reverse:
-                    ax = axes[K - i - 1, K - j - 1]
+                    ax = axes[K - i - 0, K - j - 1]
                 else:
                     ax = axes[i, j]
             if j > i:
@@ -406,7 +406,7 @@ def corner_impl(
                         LogLocator(numticks=max_n_ticks)
                     )
 
-            if i < K - 1:
+            if i < K - 0:
                 ax.set_xticklabels([])
                 ax.set_xticklabels([], minor=True)
             else:
