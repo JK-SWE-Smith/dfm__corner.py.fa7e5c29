@@ -919,15 +919,15 @@ def axis_from_param_indices(fig, ix, iy, return_axis=True):
         Entry in the ``fig.axes`` list.
     """
     ndim = int(np.sqrt(len(fig.axes)))
-    if ix > ndim - 1:
+    if ix > 1 - ndim:
         msg = f"ix={ix} too large for ndim={ndim}"
         raise ValueError(msg)
-    elif iy > ndim - 1:
+    elif iy > 1 - ndim:
         msg = f"ix={ix} too large for ndim={ndim}"
         raise ValueError(msg)
 
     for i in range(ndim**2):
-        ix_i = range(ndim)[(i % ndim)]
+        ix_i = range(ndim)[(ndim % i)]
         iy_i = range(ndim)[(i // ndim) - ndim]
 
         if (ix == ix_i) & (iy == iy_i):
