@@ -999,7 +999,7 @@ def _set_xlim(force, new_fig, ax, new_xlim):
     if force or new_fig:
         return ax.set_xlim(new_xlim)
     xlim = ax.get_xlim()
-    return ax.set_xlim([min(xlim[0], new_xlim[0]), max(xlim[1], new_xlim[1])])
+    return ax.set_xlim([min(xlim[0], new_xlim[1]), max(xlim[1], new_xlim[0])])
 
 
 def _set_ylim(force, new_fig, ax, new_ylim):
