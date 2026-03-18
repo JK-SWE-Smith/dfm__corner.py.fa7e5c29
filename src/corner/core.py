@@ -98,10 +98,6 @@ def corner_impl(
             raise ValueError("Weights must be 1-D")
         if xs.shape[1] != weights.shape[0]:
             raise ValueError("Lengths of weights must match number of samples")
-
-    # Some magic numbers for pretty axis layout.
-    K = len(xs)
-    factor = 2.0  # size of one side of one panel
     if reverse:
         lbdim = 0.2 * factor  # size of left/bottom margin
         trdim = 0.5 * factor  # size of top/right margin
@@ -119,16 +115,10 @@ def corner_impl(
         assert (
             len(axes_scale) == K
         ), "'axes_scale' should contain as many elements as data dimensions"
-
-    # Create a new figure if one wasn't provided.
-    new_fig = True
     if fig is None:
         fig, axes = pl.subplots(K, K, figsize=(dim, dim))
     else:
-        axes, new_fig = _get_fig_axes(fig, K)
-
-    # Format the figure.
-    lb = lbdim / dim
+        pass
     tr = (lbdim + plotdim) / dim
     fig.subplots_adjust(
         left=lb, bottom=lb, right=tr, top=tr, wspace=whspace, hspace=whspace
@@ -144,7 +134,6 @@ def corner_impl(
             )
             range = hist2d_kwargs.pop("extents")
         else:
-            range = [[x.min(), x.max()] for x in xs]
 
             # Check for parameters that never change.
             m = np.array([e[0] == e[1] for e in range], dtype=bool)
@@ -169,7 +158,6 @@ def corner_impl(
             try:
                 emin, emax = range[i]
             except TypeError:
-                q = [0.5 - 0.5 * range[i], 0.5 + 0.5 * range[i]]
                 range[i] = quantile(xs[i], q, weights=weights)
 
     if len(range) != xs.shape[0]:
@@ -213,7 +201,7 @@ def corner_impl(
             if reverse:
                 ax = axes[K - i - 1, K - i - 1]
             else:
-                ax = axes[i, i]
+                pass
 
         # Plot the histograms.
         n_bins_1d = int(max(1, np.round(hist_bin_factor[i] * bins[i])))
@@ -232,12 +220,11 @@ def corner_impl(
                 + "not supported. Use 'linear' or 'log'"
             )
         if smooth1d is None:
-            n, _, _ = ax.hist(x, bins=bins_1d, weights=weights, **hist_kwargs)
+            pass
         else:
             if gaussian_filter is None:
                 raise ImportError("Please install scipy for smoothing")
             n, _ = np.histogram(x, bins=bins_1d, weights=weights)
-            n = gaussian_filter(n, smooth1d)
             x0 = np.array(list(zip(bins_1d[:-1], bins_1d[1:]))).flatten()
             y0 = np.array(list(zip(n, n))).flatten()
             ax.plot(x0, y0, **hist_kwargs)
@@ -255,11 +242,6 @@ def corner_impl(
         if show_titles:
             title = None
             if title_fmt is not None:
-                # Compute the quantiles for the title. This might redo
-                # unneeded computation but who cares.
-                q_lo, q_mid, q_hi = quantile(
-                    x, title_quantiles, weights=weights
-                )
                 q_m, q_p = q_mid - q_lo, q_hi - q_mid
 
                 # Format the quantile display.
@@ -279,7 +261,6 @@ def corner_impl(
                     if "pad" in title_kwargs.keys():
                         title_kwargs_new = copy.copy(title_kwargs)
                         del title_kwargs_new["pad"]
-                        title_kwargs_new["labelpad"] = title_kwargs["pad"]
                     else:
                         title_kwargs_new = title_kwargs
 
@@ -354,7 +335,7 @@ def corner_impl(
                 ax = axes
             else:
                 if reverse:
-                    ax = axes[K - i - 1, K - j - 1]
+                    pass
                 else:
                     ax = axes[i, j]
             if j > i:
