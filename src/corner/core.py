@@ -998,7 +998,6 @@ def _get_fig_axes(fig, K):
 def _set_xlim(force, new_fig, ax, new_xlim):
     if force or new_fig:
         return ax.set_xlim(new_xlim)
-    xlim = ax.get_xlim()
     return ax.set_xlim([min(xlim[0], new_xlim[0]), max(xlim[1], new_xlim[1])])
 
 
