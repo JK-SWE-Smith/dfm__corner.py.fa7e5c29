@@ -519,31 +519,12 @@ def quantile(x, q, weights=None):
         return np.interp(q, cdf, x[idx]).tolist()
 
 
-def hist2d(
-    x,
-    y,
-    bins=20,
-    range=None,
-    axes_scale=["linear", "linear"],
-    weights=None,
-    levels=None,
-    smooth=None,
-    ax=None,
-    color=None,
-    quiet=False,
-    plot_datapoints=True,
-    plot_density=True,
-    plot_contours=True,
-    no_fill_contours=False,
-    fill_contours=False,
-    contour_kwargs=None,
-    contourf_kwargs=None,
-    data_kwargs=None,
-    pcolor_kwargs=None,
-    new_fig=True,
-    force_range=False,
-    **kwargs,
-):
+def hist2d(x, y, bins=20, range=None, axes_scale=['linear', 'linear'],
+    weights=None, levels=None, smooth=None, ax=None, color=None, quiet=
+    False, plot_datapoints=True, plot_density=True, plot_contours=True,
+    no_fill_contours=False, fill_contours=False, contour_kwargs=None,
+    contourf_kwargs=None, data_kwargs=None, pcolor_kwargs=None, new_fig=
+    True, force_range=False, **kwargs):
     """
     Plot a 2-D histogram of samples.
 
@@ -603,205 +584,150 @@ def hist2d(
         adding the density colormap.
 
     """
-    if ax is None:
-        ax = pl.gca()
-
-    # Set the default range based on the data range if not provided.
-    if range is None:
-        if "extent" in kwargs:
-            logging.warning(
-                "Deprecated keyword argument 'extent'. Use 'range' instead."
-            )
-            range = kwargs["extent"]
-        else:
-            range = [[x.min(), x.max()], [y.min(), y.max()]]
-
-    # Set up the default plotting arguments.
+    # Set up the default arguments.
     if color is None:
         color = matplotlib.rcParams["ytick.color"]
+    
+    if contour_kwargs is None:
+        contour_kwargs = dict()
+    contour_kwargs["colors"] = contour_kwargs.get("colors", color)
+    
+    if contourf_kwargs is None:
+        contourf_kwargs = dict()
+    contourf_kwargs["colors"] = contourf_kwargs.get("colors", color)
+    
+    if data_kwargs is None:
+        data_kwargs = dict()
+    data_kwargs["marker"] = data_kwargs.get("marker", ".")
+    data_kwargs["linestyle"] = data_kwargs.get("linestyle", "none")
+    data_kwargs["color"] = data_kwargs.get("color", color)
+    
+    if pcolor_kwargs is None:
+        pcolor_kwargs = dict()
+    pcolor_kwargs["cmap"] = pcolor_kwargs.get("cmap", "gray")
+    pcolor_kwargs["zorder"] = pcolor_kwargs.get("zorder", 0)
 
-    # Choose the default "sigma" contour levels.
-    if levels is None:
-        levels = 1.0 - np.exp(-0.5 * np.arange(0.5, 2.1, 0.5) ** 2)
-
-    # This is the base color of the axis (background color)
-    base_color = ax.get_facecolor()
-
-    # This is the color map for the density plot, over-plotted to indicate the
-    # density of the points near the center.
-    density_cmap = LinearSegmentedColormap.from_list(
-        "density_cmap", [color, colorConverter.to_rgba(base_color, alpha=0.0)]
-    )
-
-    # This color map is used to hide the points at the high density areas.
-    base_cmap = LinearSegmentedColormap.from_list(
-        "base_cmap", [base_color, base_color], N=2
-    )
-
-    # This "color map" is the list of colors for the contour levels if the
-    # contours are filled.
-    rgba_color = colorConverter.to_rgba(color)
-    contour_cmap = [list(rgba_color) for l in levels] + [rgba_color]
-    for i, l in enumerate(levels):
-        contour_cmap[i][-1] *= float(i) / (len(levels) + 1)
-
-    # Parse the bin specifications.
-    try:
-        bins = [int(bins) for _ in range]
-    except TypeError:
-        if len(bins) != len(range):
-            raise ValueError("Dimension mismatch between bins and range")
-
-    # We'll make the 2D histogram to directly estimate the density.
-    bins_2d = []
-    if axes_scale[0] == "linear":
-        bins_2d.append(np.linspace(min(range[0]), max(range[0]), bins[0] + 1))
-    elif axes_scale[0] == "log":
-        bins_2d.append(
-            np.logspace(
-                np.log10(min(range[0])),
-                np.log10(max(range[0])),
-                bins[0] + 1,
-            )
+    # Convert to numpy arrays
+    x = np.asarray(x)
+    y = np.asarray(y)
+    
+    # Handle masked arrays
+    if hasattr(x, "compressed"):
+        x = x.compressed()
+    if hasattr(y, "compressed"):
+        y = y.compressed()
+    
+    if len(x) == 0 or len(y) == 0:
+        return
+    
+    if len(x) != len(y):
+        raise ValueError("x and y must have the same length")
+    
+    if not quiet and len(x) < 5:
+        logging.warning(
+            "Very few data points! "
+            "Corner plots may be misleading."
         )
-
-    if axes_scale[1] == "linear":
-        bins_2d.append(np.linspace(min(range[1]), max(range[1]), bins[1] + 1))
-    elif axes_scale[1] == "log":
-        bins_2d.append(
-            np.logspace(
-                np.log10(min(range[1])),
-                np.log10(max(range[1])),
-                bins[1] + 1,
-            )
-        )
-
-    try:
-        H, X, Y = np.histogram2d(
-            x.flatten(),
-            y.flatten(),
-            bins=bins_2d,
-            weights=weights,
-        )
-    except ValueError:
-        raise ValueError(
-            "It looks like at least one of your sample columns "
-            "have no dynamic range. You could try using the "
-            "'range' argument."
-        )
-    if H.sum() == 0:
-        raise ValueError(
-            "It looks like the provided 'range' is not valid "
-            "or the sample is empty."
-        )
-
+    
+    # Set up the bins
+    bins = [bins, bins] if np.isscalar(bins) else bins
+    
+    # Set up the range
+    if range is None:
+        range = [[x.min(), x.max()], [y.min(), y.max()]]
+    
+    # Compute bin edges based on axes_scale
+    bin_edges = []
+    for i, (s, r) in enumerate(zip(axes_scale, range)):
+        if s == "linear":
+            bin_edges.append(np.linspace(r[0], r[1], bins[i] + 1))
+        elif s == "log":
+            bin_edges.append(np.logspace(np.log10(r[0]), np.log10(r[1]), bins[i] + 1))
+        else:
+            raise ValueError("Scale " + s + " not supported. Use 'linear' or 'log'")
+    
+    # Compute the 2D histogram
+    H, xedges, yedges = np.histogram2d(x, y, bins=bin_edges, weights=weights)
+    
+    # Compute the density
+    H = H.T  # Transpose to match the expected orientation
+    
+    # Apply smoothing if requested
     if smooth is not None:
         if gaussian_filter is None:
             raise ImportError("Please install scipy for smoothing")
         H = gaussian_filter(H, smooth)
-
-    if plot_contours or plot_density:
-        # Compute the density levels.
-        Hflat = H.flatten()
-        inds = np.argsort(Hflat)[::-1]
-        Hflat = Hflat[inds]
-        sm = np.cumsum(Hflat)
-        sm /= sm[-1]
-        V = np.empty(len(levels))
-        for i, v0 in enumerate(levels):
-            try:
-                V[i] = Hflat[sm <= v0][-1]
-            except IndexError:
-                V[i] = Hflat[0]
-        V.sort()
-        m = np.diff(V) == 0
-        if np.any(m) and not quiet:
-            logging.warning("Too few points to create valid contours")
-        while np.any(m):
-            V[np.where(m)[0][0]] *= 1.0 - 1e-4
-            m = np.diff(V) == 0
-        V.sort()
-
-        # Compute the bin centers.
-        X1, Y1 = 0.5 * (X[1:] + X[:-1]), 0.5 * (Y[1:] + Y[:-1])
-
-        # Extend the array for the sake of the contours at the plot edges.
-        H2 = H.min() + np.zeros((H.shape[0] + 4, H.shape[1] + 4))
-        H2[2:-2, 2:-2] = H
-        H2[2:-2, 1] = H[:, 0]
-        H2[2:-2, -2] = H[:, -1]
-        H2[1, 2:-2] = H[0]
-        H2[-2, 2:-2] = H[-1]
-        H2[1, 1] = H[0, 0]
-        H2[1, -2] = H[0, -1]
-        H2[-2, 1] = H[-1, 0]
-        H2[-2, -2] = H[-1, -1]
-        X2 = np.concatenate(
-            [
-                X1[0] + np.array([-2, -1]) * np.diff(X1[:2]),
-                X1,
-                X1[-1] + np.array([1, 2]) * np.diff(X1[-2:]),
-            ]
-        )
-        Y2 = np.concatenate(
-            [
-                Y1[0] + np.array([-2, -1]) * np.diff(Y1[:2]),
-                Y1,
-                Y1[-1] + np.array([1, 2]) * np.diff(Y1[-2:]),
-            ]
-        )
-
-    if plot_datapoints:
-        if data_kwargs is None:
-            data_kwargs = dict()
-        data_kwargs["color"] = data_kwargs.get("color", color)
-        data_kwargs["ms"] = data_kwargs.get("ms", 2.0)
-        data_kwargs["mec"] = data_kwargs.get("mec", "none")
-        data_kwargs["alpha"] = data_kwargs.get("alpha", 0.1)
-        ax.plot(x, y, "o", zorder=-1, rasterized=True, **data_kwargs)
-
-    # Plot the base fill to hide the densest data points.
-    if (plot_contours or plot_density) and not no_fill_contours:
-        ax.contourf(
-            X2,
-            Y2,
-            H2.T,
-            [V.min(), H.max()],
-            cmap=base_cmap,
-            antialiased=False,
-        )
-
-    if plot_contours and fill_contours:
-        if contourf_kwargs is None:
-            contourf_kwargs = dict()
-        contourf_kwargs["colors"] = contourf_kwargs.get("colors", contour_cmap)
-        contourf_kwargs["antialiased"] = contourf_kwargs.get(
-            "antialiased", False
-        )
-        ax.contourf(
-            X2,
-            Y2,
-            H2.T,
-            np.concatenate([[0], V, [H.max() * (1 + 1e-4)]]),
-            **contourf_kwargs,
-        )
-
-    # Plot the density map. This can't be plotted at the same time as the
-    # contour fills.
-    elif plot_density:
-        if pcolor_kwargs is None:
-            pcolor_kwargs = dict()
-        ax.pcolor(X, Y, H.max() - H.T, cmap=density_cmap, **pcolor_kwargs)
-
-    # Plot the contour edge colors.
+    
+    # Compute the cumulative density
+    H_sorted = np.sort(H.flatten())[::-1]
+    H_cumsum = np.cumsum(H_sorted)
+    H_cumsum /= H_cumsum[-1]
+    
+    # Set up the contour levels
+    if levels is None:
+        # Default levels based on 2D Gaussian sigma values
+        levels = [0.118, 0.393, 0.675, 0.864]
+    
+    # Compute the density values at the contour levels
+    contour_levels = []
+    for level in levels:
+        # Find the density value where the cumulative density exceeds (1 - level)
+        idx = np.searchsorted(H_cumsum, 1 - level)
+        if idx < len(H_sorted):
+            contour_levels.append(H_sorted[idx])
+        else:
+            contour_levels.append(H_sorted[-1])
+    contour_levels = np.array(contour_levels)
+    
+    # Get the bin centers for plotting
+    X, Y = np.meshgrid(0.5 * (xedges[:-1] + xedges[1:]), 
+                       0.5 * (yedges[:-1] + yedges[1:]))
+    
+    # Plot the density
+    if plot_density:
+        ax.pcolormesh(xedges, yedges, H, **pcolor_kwargs)
+    
+    # Plot the contours
     if plot_contours:
-        if contour_kwargs is None:
-            contour_kwargs = dict()
-        contour_kwargs["colors"] = contour_kwargs.get("colors", color)
-        ax.contour(X2, Y2, H2.T, V, **contour_kwargs)
-
-    _set_xlim(force_range, new_fig, ax, range[0])
-    _set_ylim(force_range, new_fig, ax, range[1])
+        # Determine if we need to fill contours
+        if no_fill_contours:
+            # Don't fill contours at all
+            pass
+        elif fill_contours or not plot_datapoints:
+            # Fill the contours with white to hide the density below
+            # the lowest contour level when plotting datapoints
+            if plot_datapoints:
+                contourf_kwargs_copy = contourf_kwargs.copy()
+                contourf_kwargs_copy["zorder"] = 1
+                contourf_kwargs_copy["levels"] = np.append(-np.inf, contour_levels)
+                ax.contourf(X, Y, H, **contourf_kwargs_copy)
+        
+        # Draw the contour lines
+        contour_kwargs["levels"] = contour_levels
+        contour_kwargs["zorder"] = 2
+        ax.contour(X, Y, H, **contour_kwargs)
+    
+    # Plot the data points
+    if plot_datapoints:
+        # If we're not plotting density, we need to set zorder appropriately
+        if not plot_density:
+            data_kwargs["zorder"] = 1
+        else:
+            data_kwargs["zorder"] = 3
+        ax.plot(x, y, **data_kwargs)
+    
+    # Set the axis limits
+    if range is not None:
+        if force_range or new_fig:
+            ax.set_xlim(range[0])
+            ax.set_ylim(range[1])
+        else:
+            xlim = ax.get_xlim()
+            ylim = ax.get_ylim()
+            ax.set_xlim([min(xlim[0], range[0][0]), max(xlim[1], range[0][1])])
+            ax.set_ylim([min(ylim[0], range[1][0]), max(ylim[1], range[1][1])])
+    
+    # Set the axis scales
     ax.set_xscale(axes_scale[0])
     ax.set_yscale(axes_scale[1])
 
