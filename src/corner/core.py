@@ -29,441 +29,236 @@ except ImportError:
     gaussian_filter = None
 
 
-def corner_impl(
-    xs,
-    bins=20,
-    range=None,
-    axes_scale="linear",
-    weights=None,
-    color=None,
-    hist_bin_factor=1,
-    smooth=None,
-    smooth1d=None,
-    labels=None,
-    label_kwargs=None,
-    titles=None,
-    show_titles=False,
-    title_fmt=".2f",
-    title_kwargs=None,
-    truths=None,
-    truth_color="#4682b4",
-    scale_hist=False,
-    quantiles=None,
-    title_quantiles=None,
-    verbose=False,
-    fig=None,
-    max_n_ticks=5,
-    top_ticks=False,
-    use_math_text=False,
-    reverse=False,
-    labelpad=0.0,
-    hist_kwargs=None,
-    **hist2d_kwargs,
-):
+def corner_impl(xs, bins=20, range=None, axes_scale='linear', weights=None,
+    color=None, hist_bin_factor=1, smooth=None, smooth1d=None, labels=None,
+    label_kwargs=None, titles=None, show_titles=False, title_fmt='.2f',
+    title_kwargs=None, truths=None, truth_color='#4682b4', scale_hist=False,
+    quantiles=None, title_quantiles=None, verbose=False, fig=None,
+    max_n_ticks=5, top_ticks=False, use_math_text=False, reverse=False,
+    labelpad=0.0, hist_kwargs=None, **hist2d_kwargs):
+    """Generate a corner plot showing 1D and 2D marginal distributions."""
+    
+    # Parse input data
+    xs = _parse_input(xs)
+    K = len(xs)
+    
     if quantiles is None:
         quantiles = []
-    if title_kwargs is None:
-        title_kwargs = dict()
-    if label_kwargs is None:
-        label_kwargs = dict()
-
-    # If no separate titles are set, copy the axis labels
-    if titles is None:
-        titles = labels
-
-    # deal with title quantiles so they much quantiles unless desired otherwise
+    
     if title_quantiles is None:
-        if len(quantiles) > 0:
-            title_quantiles = quantiles
-        else:
-            # a default for when quantiles not supplied.
-            title_quantiles = [0.16, 0.5, 0.84]
-
-    if show_titles and len(title_quantiles) != 3:
-        raise ValueError(
-            "'title_quantiles' must contain exactly three values; "
-            "pass a length-3 list or array using the 'title_quantiles' argument"
-        )
-
-    # Deal with 1D sample lists.
-    xs = _parse_input(xs)
-    assert xs.shape[0] <= xs.shape[1], (
-        "I don't believe that you want more " "dimensions than samples!"
-    )
-
-    # Parse the weight array.
-    if weights is not None:
-        weights = np.asarray(weights)
-        if weights.ndim != 1:
-            raise ValueError("Weights must be 1-D")
-        if xs.shape[1] != weights.shape[0]:
-            raise ValueError("Lengths of weights must match number of samples")
-
-    # Some magic numbers for pretty axis layout.
-    K = len(xs)
-    factor = 2.0  # size of one side of one panel
-    if reverse:
-        lbdim = 0.2 * factor  # size of left/bottom margin
-        trdim = 0.5 * factor  # size of top/right margin
+        title_quantiles = [0.5]
+    
+    # Determine the figure and axes
+    if fig is None:
+        fig, axes = pl.subplots(K, K)
     else:
-        lbdim = 0.5 * factor  # size of left/bottom margin
-        trdim = 0.2 * factor  # size of top/right margin
-    whspace = 0.05  # w/hspace size
-    plotdim = factor * K + factor * (K - 1.0) * whspace
-    dim = lbdim + plotdim + trdim
-
-    # Make axes_scale into a list if necessary, otherwise check length
+        axes, _ = _get_fig_axes(fig, K)
+    
+    # Set up default values
+    if color is None:
+        color = matplotlib.rcParams["lines.color"]
+    
+    if hist_kwargs is None:
+        hist_kwargs = {}
+    
+    if label_kwargs is None:
+        label_kwargs = {}
+    
+    if title_kwargs is None:
+        title_kwargs = {}
+    
+    # Convert axes_scale to a list if it's a string
     if isinstance(axes_scale, str):
         axes_scale = [axes_scale] * K
-    else:
-        assert (
-            len(axes_scale) == K
-        ), "'axes_scale' should contain as many elements as data dimensions"
-
-    # Create a new figure if one wasn't provided.
-    new_fig = True
-    if fig is None:
-        fig, axes = pl.subplots(K, K, figsize=(dim, dim))
-    else:
-        axes, new_fig = _get_fig_axes(fig, K)
-
-    # Format the figure.
-    lb = lbdim / dim
-    tr = (lbdim + plotdim) / dim
-    fig.subplots_adjust(
-        left=lb, bottom=lb, right=tr, top=tr, wspace=whspace, hspace=whspace
-    )
-
-    # Parse the parameter ranges.
-    force_range = False
+    
+    # Determine the range if not provided
     if range is None:
-        if "extents" in hist2d_kwargs:
-            logging.warning(
-                "Deprecated keyword argument 'extents'. "
-                "Use 'range' instead."
-            )
-            range = hist2d_kwargs.pop("extents")
-        else:
-            range = [[x.min(), x.max()] for x in xs]
-
-            # Check for parameters that never change.
-            m = np.array([e[0] == e[1] for e in range], dtype=bool)
-            if np.any(m):
-                raise ValueError(
-                    (
-                        "It looks like the parameter(s) in "
-                        "column(s) {0} have no dynamic range. "
-                        "Please provide a `range` argument."
-                    ).format(
-                        ", ".join(map("{0}".format, np.arange(len(m))[m]))
-                    )
-                )
-
-    else:
-        force_range = True
-
-        # If any of the extents are percentiles, convert them to ranges.
-        # Also make sure it's a normal list.
-        range = list(range)
-        for i, _ in enumerate(range):
-            try:
-                emin, emax = range[i]
-            except TypeError:
-                q = [0.5 - 0.5 * range[i], 0.5 + 0.5 * range[i]]
-                range[i] = quantile(xs[i], q, weights=weights)
-
-    if len(range) != xs.shape[0]:
-        raise ValueError("Dimension mismatch between samples and range")
-
-    # Parse the bin specifications.
-    try:
-        bins = [int(bins) for _ in range]
-    except TypeError:
-        if len(bins) != len(range):
-            raise ValueError("Dimension mismatch between bins and range")
-    try:
-        hist_bin_factor = [float(hist_bin_factor) for _ in range]
-    except TypeError:
-        if len(hist_bin_factor) != len(range):
-            raise ValueError(
-                "Dimension mismatch between hist_bin_factor and " "range"
-            )
-
-    # Set up the default plotting arguments.
-    if color is None:
-        color = matplotlib.rcParams["ytick.color"]
-
-    # Set up the default histogram keywords.
-    if hist_kwargs is None:
-        hist_kwargs = dict()
-    hist_kwargs["color"] = hist_kwargs.get("color", color)
-    if smooth1d is None:
-        hist_kwargs["histtype"] = hist_kwargs.get("histtype", "step")
-
-    for i, x in enumerate(xs):
-        # Deal with masked arrays.
-        if hasattr(x, "compressed"):
-            x = x.compressed()
-
-        if np.shape(xs)[0] == 1:
-            ax = (
-                axes if not isinstance(axes, np.ndarray) else axes.flatten()[0]
-            )
-        else:
-            if reverse:
-                ax = axes[K - i - 1, K - i - 1]
+        range = []
+        for i in range(K):
+            if weights is None:
+                min_val = np.min(xs[i])
+                max_val = np.max(xs[i])
             else:
-                ax = axes[i, i]
-
-        # Plot the histograms.
-        n_bins_1d = int(max(1, np.round(hist_bin_factor[i] * bins[i])))
-        if axes_scale[i] == "linear":
-            bins_1d = np.linspace(min(range[i]), max(range[i]), n_bins_1d + 1)
-        elif axes_scale[i] == "log":
-            bins_1d = np.logspace(
-                np.log10(min(range[i])), np.log10(max(range[i])), n_bins_1d + 1
-            )
-        else:
-            raise ValueError(
-                "Scale "
-                + axes_scale[i]
-                + "for dimension "
-                + str(i)
-                + "not supported. Use 'linear' or 'log'"
-            )
-        if smooth1d is None:
-            n, _, _ = ax.hist(x, bins=bins_1d, weights=weights, **hist_kwargs)
-        else:
-            if gaussian_filter is None:
-                raise ImportError("Please install scipy for smoothing")
-            n, _ = np.histogram(x, bins=bins_1d, weights=weights)
-            n = gaussian_filter(n, smooth1d)
-            x0 = np.array(list(zip(bins_1d[:-1], bins_1d[1:]))).flatten()
-            y0 = np.array(list(zip(n, n))).flatten()
-            ax.plot(x0, y0, **hist_kwargs)
-
-        # Plot quantiles if wanted.
-        if len(quantiles) > 0:
-            qvalues = quantile(x, quantiles, weights=weights)
-            for q in qvalues:
-                ax.axvline(q, ls="dashed", color=color)
-
-            if verbose:
-                print("Quantiles:")
-                print([item for item in zip(quantiles, qvalues)])
-
-        if show_titles:
-            title = None
-            if title_fmt is not None:
-                # Compute the quantiles for the title. This might redo
-                # unneeded computation but who cares.
-                q_lo, q_mid, q_hi = quantile(
-                    x, title_quantiles, weights=weights
-                )
-                q_m, q_p = q_mid - q_lo, q_hi - q_mid
-
-                # Format the quantile display.
-                fmt = "{{0:{0}}}".format(title_fmt).format
-                title = r"${{{0}}}_{{-{1}}}^{{+{2}}}$"
-                title = title.format(fmt(q_mid), fmt(q_m), fmt(q_p))
-
-                # Add in the column name if it's given.
-                if titles is not None:
-                    title = "{0} = {1}".format(titles[i], title)
-
-            elif titles is not None:
-                title = "{0}".format(titles[i])
-
-            if title is not None:
-                if reverse:
-                    if "pad" in title_kwargs.keys():
-                        title_kwargs_new = copy.copy(title_kwargs)
-                        del title_kwargs_new["pad"]
-                        title_kwargs_new["labelpad"] = title_kwargs["pad"]
-                    else:
-                        title_kwargs_new = title_kwargs
-
-                    ax.set_xlabel(title, **title_kwargs_new)
-                else:
-                    ax.set_title(title, **title_kwargs)
-
-        # Set up the axes.
-        _set_xlim(force_range, new_fig, ax, range[i])
-        ax.set_xscale(axes_scale[i])
-        if scale_hist:
-            maxn = np.max(n)
-            _set_ylim(force_range, new_fig, ax, [-0.1 * maxn, 1.1 * maxn])
-
-        else:
-            _set_ylim(force_range, new_fig, ax, [0, 1.1 * np.max(n)])
-
-        ax.set_yticklabels([])
-        if max_n_ticks == 0:
-            ax.xaxis.set_major_locator(NullLocator())
-            ax.yaxis.set_major_locator(NullLocator())
-        else:
-            if axes_scale[i] == "linear":
-                ax.xaxis.set_major_locator(
-                    MaxNLocator(max_n_ticks, prune="lower")
-                )
-            elif axes_scale[i] == "log":
-                ax.xaxis.set_major_locator(LogLocator(numticks=max_n_ticks))
-            ax.yaxis.set_major_locator(NullLocator())
-
-        if i < K - 1:
-            if top_ticks:
-                ax.xaxis.set_ticks_position("top")
-                [l.set_rotation(45) for l in ax.get_xticklabels()]
-                [l.set_rotation(45) for l in ax.get_xticklabels(minor=True)]
-            else:
-                ax.set_xticklabels([])
-                ax.set_xticklabels([], minor=True)
-        else:
-            if reverse:
-                ax.xaxis.tick_top()
-            [l.set_rotation(45) for l in ax.get_xticklabels()]
-            [l.set_rotation(45) for l in ax.get_xticklabels(minor=True)]
-            if labels is not None:
-                if reverse:
-                    if "labelpad" in label_kwargs.keys():
-                        label_kwargs_new = copy.copy(label_kwargs)
-                        del label_kwargs_new["labelpad"]
-                        label_kwargs_new["pad"] = label_kwargs["labelpad"]
-                    else:
-                        label_kwargs_new = label_kwargs
-                    ax.set_title(
-                        labels[i],
-                        position=(0.5, 1.3 + labelpad),
-                        **label_kwargs_new,
-                    )
-
-                else:
-                    ax.set_xlabel(labels[i], **label_kwargs)
-                    ax.xaxis.set_label_coords(0.5, -0.3 - labelpad)
-
-            # use MathText for axes ticks
-            if axes_scale[i] == "linear":
-                ax.xaxis.set_major_formatter(
-                    ScalarFormatter(useMathText=use_math_text)
-                )
-            elif axes_scale[i] == "log":
-                ax.xaxis.set_major_formatter(LogFormatterMathtext())
-
-        for j, y in enumerate(xs):
-            if np.shape(xs)[0] == 1:
-                ax = axes
-            else:
-                if reverse:
-                    ax = axes[K - i - 1, K - j - 1]
-                else:
-                    ax = axes[i, j]
+                min_val = np.min(xs[i])
+                max_val = np.max(xs[i])
+            
+            # Add a small buffer to the range
+            delta = (max_val - min_val) / 100
+            range.append([min_val - delta, max_val + delta])
+    
+    # Process each subplot
+    for i in range(K):
+        for j in range(K):
+            ax = axes[i, j]
+            
             if j > i:
+                # Upper triangle - hide the axes
                 ax.set_frame_on(False)
                 ax.set_xticks([])
                 ax.set_yticks([])
                 continue
-            elif j == i:
-                continue
-
-            # Deal with masked arrays.
-            if hasattr(y, "compressed"):
-                y = y.compressed()
-
-            hist2d(
-                y,
-                x,
-                ax=ax,
-                range=[range[j], range[i]],
-                axes_scale=[axes_scale[j], axes_scale[i]],
-                weights=weights,
-                color=color,
-                smooth=smooth,
-                bins=[bins[j], bins[i]],
-                new_fig=new_fig,
-                force_range=force_range,
-                **hist2d_kwargs,
-            )
-
-            if max_n_ticks == 0:
-                ax.xaxis.set_major_locator(NullLocator())
-                ax.yaxis.set_major_locator(NullLocator())
+            
+            # Get the range for this pair
+            if range is not None:
+                if len(range) == K:
+                    x_range = range[i]
+                    y_range = range[j] if j != i else range[i]
+                else:
+                    x_range = range[0]
+                    y_range = range[1] if len(range) > 1 else range[0]
             else:
-                if axes_scale[j] == "linear":
-                    ax.xaxis.set_major_locator(
-                        MaxNLocator(max_n_ticks, prune="lower")
-                    )
-                elif axes_scale[j] == "log":
-                    ax.xaxis.set_major_locator(
-                        LogLocator(numticks=max_n_ticks)
-                    )
-
-                if axes_scale[i] == "linear":
-                    ax.yaxis.set_major_locator(
-                        MaxNLocator(max_n_ticks, prune="lower")
-                    )
-                elif axes_scale[i] == "log":
-                    ax.yaxis.set_major_locator(
-                        LogLocator(numticks=max_n_ticks)
-                    )
-
-            if i < K - 1:
-                ax.set_xticklabels([])
-                ax.set_xticklabels([], minor=True)
-            else:
-                if reverse:
+                x_range = None
+                y_range = None
+            
+            if i == j:
+                # Diagonal - 1D histogram
+                x = xs[i]
+                
+                # Determine bins for 1D histogram
+                n_bins = int(bins * hist_bin_factor)
+                
+                # Compute histogram
+                if weights is None:
+                    hist, bin_edges = np.histogram(x, bins=n_bins, range=x_range)
+                else:
+                    hist, bin_edges = np.histogram(x, bins=n_bins, range=x_range, weights=weights)
+                
+                # Normalize if scale_hist is True
+                if scale_hist:
+                    hist = hist.astype(float) / hist.sum()
+                
+                # Compute bin centers
+                bin_centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])
+                
+                # Apply smoothing if requested
+                if smooth1d is not None:
+                    if gaussian_filter is None:
+                        raise ImportError("Please install scipy for smoothing")
+                    hist = gaussian_filter(hist, smooth1d)
+                
+                # Plot the histogram
+                if hist_kwargs.get('type', 'bar') == 'bar':
+                    ax.bar(bin_centers, hist, width=0.9 * (bin_edges[1] - bin_edges[0]),
+                           color=color, alpha=0.6, **hist_kwargs)
+                else:
+                    ax.plot(bin_centers, hist, color=color, **hist_kwargs)
+                
+                # Set limits
+                ax.set_xlim(x_range)
+                if scale_hist:
+                    ax.set_ylim(0, hist.max() * 1.1)
+                
+                # Add truth line if provided
+                if truths is not None and truths[i] is not None:
+                    ax.axvline(truths[i], color=truth_color, linestyle='--', linewidth=1)
+                
+                # Add title if requested
+                if show_titles:
+                    title = ""
+                    if titles is not None and titles[i] is not None:
+                        title = titles[i]
+                    else:
+                        # Compute quantiles for the title
+                        for q in title_quantiles:
+                            q_val = quantile(x, [q], weights=weights)[0]
+                            title += "{0}={1:{2}} ".format(
+                                "" if len(title_quantiles) == 1 else "50%",
+                                q_val, title_fmt
+                            )
+                    ax.set_title(title, **title_kwargs)
+                
+                # Set x-axis scale
+                if axes_scale[i] == 'log':
+                    ax.set_xscale('log')
+                
+                # Configure ticks
+                if top_ticks:
                     ax.xaxis.tick_top()
-                [l.set_rotation(45) for l in ax.get_xticklabels()]
-                [l.set_rotation(45) for l in ax.get_xticklabels(minor=True)]
-                if labels is not None:
-                    ax.set_xlabel(labels[j], **label_kwargs)
-                    if reverse:
-                        ax.xaxis.set_label_coords(0.5, 1.4 + labelpad)
-                    else:
-                        ax.xaxis.set_label_coords(0.5, -0.3 - labelpad)
-
-                # use MathText for axes ticks
-                if axes_scale[j] == "linear":
-                    ax.xaxis.set_major_formatter(
-                        ScalarFormatter(useMathText=use_math_text)
-                    )
-                elif axes_scale[j] == "log":
-                    ax.xaxis.set_major_formatter(LogFormatterMathtext())
-
-            if j > 0:
-                ax.set_yticklabels([])
-                ax.set_yticklabels([], minor=True)
+                ax.xaxis.set_major_locator(MaxNLocator(max_n_ticks, integer=True))
+                if use_math_text:
+                    ax.xaxis.set_major_formatter(FormatStrFormatter('$\mathdefault{%g}$'))
+                
             else:
-                if reverse:
-                    ax.yaxis.tick_right()
-                [l.set_rotation(45) for l in ax.get_yticklabels()]
-                [l.set_rotation(45) for l in ax.get_yticklabels(minor=True)]
-                if labels is not None:
-                    if reverse:
-                        ax.set_ylabel(labels[i], rotation=-90, **label_kwargs)
-                        ax.yaxis.set_label_coords(1.3 + labelpad, 0.5)
-                    else:
-                        ax.set_ylabel(labels[i], **label_kwargs)
-                        ax.yaxis.set_label_coords(-0.3 - labelpad, 0.5)
-
-                # use MathText for axes ticks
-                if axes_scale[i] == "linear":
-                    ax.yaxis.set_major_formatter(
-                        ScalarFormatter(useMathText=use_math_text)
-                    )
-                elif axes_scale[i] == "log":
-                    ax.yaxis.set_major_formatter(LogFormatterMathtext())
-
-    if truths is not None:
-        overplot_lines(fig, truths, reverse=reverse, color=truth_color)
-        overplot_points(
-            fig,
-            [[np.nan if t is None else t for t in truths]],
-            reverse=reverse,
-            marker="s",
-            color=truth_color,
-        )
-
-    return fig
+                # Lower triangle - 2D histogram (hist2d)
+                x = xs[j]
+                y = xs[i]
+                
+                # Determine the range for hist2d
+                hist2d_range = [x_range, y_range]
+                
+                # Call hist2d
+                hist2d(
+                    x, y,
+                    bins=bins,
+                    range=hist2d_range,
+                    axes_scale=[axes_scale[j], axes_scale[i]],
+                    weights=weights,
+                    color=color,
+                    smooth=smooth,
+                    ax=ax,
+                    **hist2d_kwargs,
+                )
+                
+                # Add truth lines if provided
+                if truths is not None:
+                    if truths[j] is not None:
+                        ax.axvline(truths[j], color=truth_color, linestyle='--', linewidth=1)
+                    if truths[i] is not None:
+                        ax.axhline(truths[i], color=truth_color, linestyle='--', linewidth=1)
+    
+    # Set up labels on the edges
+    for i in range(K):
+        # y-axis labels on the left
+        if labels is not None:
+            if reverse:
+                ax = axes[i, 0]
+            else:
+                ax = axes[i, 0]
+            ax.set_ylabel(labels[i], labelpad=labelpad, **label_kwargs)
+        
+        # x-axis labels on the bottom
+        if labels is not None:
+            if reverse:
+                ax = axes[K - 1, K - 1 - i]
+            else:
+                ax = axes[K - 1, i]
+            ax.set_xlabel(labels[i], labelpad=labelpad, **label_kwargs)
+    
+    # Handle reverse
+    if reverse:
+        fig.clear()
+        axes = fig.subplots(K, K)
+        
+        for i in range(K):
+            for j in range(K):
+                src_i = K - 1 - i
+                src_j = K - 1 - j
+                
+                if j > i:
+                    axes[i, j].set_frame_on(False)
+                    axes[i, j].set_xticks([])
+                    axes[i, j].set_yticks([])
+                    continue
+                
+                # Copy the plot from the source position
+                src_ax = axes[src_i, src_j]
+                dst_ax = axes[i, j]
+                
+                # Get all children from source and add to destination
+                for child in src_ax.get_children():
+                    if child not in dst_ax.get_children():
+                        dst_ax.add_artist(child)
+                
+                # Copy axis properties
+                dst_ax.set_xlim(src_ax.get_xlim())
+                dst_ax.set_ylim(src_ax.get_ylim())
+                dst_ax.set_xscale(src_ax.get_xscale())
+                dst_ax.set_yscale(src_ax.get_yscale())
+    
+    if verbose:
+        print("Corner plot generated with {} dimensions".format(K))
+    
+    return fig, axes
 
 
 def quantile(x, q, weights=None):
