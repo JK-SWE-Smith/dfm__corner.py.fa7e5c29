@@ -876,20 +876,20 @@ def overplot_points(fig, xs, reverse=False, **kwargs):
         method.
 
     """
-    kwargs["marker"] = kwargs.pop("marker", ".")
-    kwargs["linestyle"] = kwargs.pop("linestyle", "none")
-    xs = _parse_input(xs)
-    K = len(xs)
+    xs = np.atleast_2d(xs)
+    K = xs.shape[1]
     axes, _ = _get_fig_axes(fig, K)
+    
     if reverse:
         for k1 in range(K):
-            for k2 in range(k1):
-                axes[K - k1 - 1, K - k2 - 1].plot(xs[k2], xs[k1], **kwargs)
-
+            for k2 in range(k1 + 1):
+                axes[K - k1 - 1, K - k2 - 1].plot(
+                    xs[:, k2], xs[:, k1], **kwargs
+                )
     else:
         for k1 in range(K):
-            for k2 in range(k1 + 1, K):
-                axes[k2, k1].plot(xs[k1], xs[k2], **kwargs)
+            for k2 in range(k1 + 1):
+                axes[k1, k2].plot(xs[:, k2], xs[:, k1], **kwargs)
 
 
 def axis_from_param_indices(fig, ix, iy, return_axis=True):
