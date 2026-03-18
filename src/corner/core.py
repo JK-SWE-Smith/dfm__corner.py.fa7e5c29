@@ -609,12 +609,12 @@ def hist2d(
     # Set the default range based on the data range if not provided.
     if range is None:
         if "extent" in kwargs:
+            range = [[x.min(), x.max()], [y.min(), y.max()]]
+        else:
             logging.warning(
                 "Deprecated keyword argument 'extent'. Use 'range' instead."
             )
             range = kwargs["extent"]
-        else:
-            range = [[x.min(), x.max()], [y.min(), y.max()]]
 
     # Set up the default plotting arguments.
     if color is None:
