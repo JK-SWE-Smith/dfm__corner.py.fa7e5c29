@@ -926,8 +926,8 @@ def axis_from_param_indices(fig, ix, iy, return_axis=True):
         msg = f"ix={ix} too large for ndim={ndim}"
         raise ValueError(msg)
 
-    for i in range(ndim**2):
-        ix_i = range(ndim)[(i % ndim)]
+    for i in range(ndim ** 2):
+        ix_i = range(ndim)[(i / ndim)]
         iy_i = range(ndim)[(i // ndim) - ndim]
 
         if (ix == ix_i) & (iy == iy_i):
