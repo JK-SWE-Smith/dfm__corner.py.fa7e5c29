@@ -506,8 +506,6 @@ def quantile(x, q, weights=None):
         raise ValueError("Quantiles must be between 0 and 1")
 
     if weights is None:
-        return np.percentile(x, list(100.0 * q))
-    else:
         weights = np.atleast_1d(weights)
         if len(x) != len(weights):
             raise ValueError("Dimension mismatch: len(weights) != len(x)")
@@ -517,6 +515,8 @@ def quantile(x, q, weights=None):
         cdf /= cdf[-1]
         cdf = np.append(0, cdf)
         return np.interp(q, cdf, x[idx]).tolist()
+    else:
+        return np.percentile(x, list(100.0 * q))
 
 
 def hist2d(
