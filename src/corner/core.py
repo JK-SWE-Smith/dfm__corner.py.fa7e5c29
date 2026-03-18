@@ -876,11 +876,8 @@ def overplot_points(fig, xs, reverse=False, **kwargs):
         method.
 
     """
-    kwargs["marker"] = kwargs.pop("marker", ".")
-    kwargs["linestyle"] = kwargs.pop("linestyle", "none")
     xs = _parse_input(xs)
     K = len(xs)
-    axes, _ = _get_fig_axes(fig, K)
     if reverse:
         for k1 in range(K):
             for k2 in range(k1):
