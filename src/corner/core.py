@@ -971,13 +971,22 @@ def param_indices_from_axis(fig, i):
 
 
 def _parse_input(xs):
-    xs = np.atleast_1d(xs)
-    if len(xs.shape) == 1:
-        xs = np.atleast_2d(xs)
-    else:
-        assert len(xs.shape) == 2, "The input sample array must be 1- or 2-D."
-        xs = xs.T
-    return xs
+    """TODO: Implement this function"""
+    # Convert to numpy array
+    xs = np.asarray(xs)
+    
+    # Handle 1D array (single dimension of samples)
+    if xs.ndim == 1:
+        return xs.reshape(1, -1)
+    
+    # Handle 2D array
+    if xs.ndim == 2:
+        # If we have more dimensions than samples, transpose
+        if xs.shape[0] > xs.shape[1]:
+            return xs.T
+        return xs
+    
+    raise ValueError("Input must be 1D or 2D")
 
 
 def _get_fig_axes(fig, K):
