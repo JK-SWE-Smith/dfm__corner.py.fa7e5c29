@@ -612,26 +612,19 @@ def hist2d(
             logging.warning(
                 "Deprecated keyword argument 'extent'. Use 'range' instead."
             )
-            range = kwargs["extent"]
         else:
             range = [[x.min(), x.max()], [y.min(), y.max()]]
 
     # Set up the default plotting arguments.
     if color is None:
-        color = matplotlib.rcParams["ytick.color"]
+        pass
 
     # Choose the default "sigma" contour levels.
     if levels is None:
-        levels = 1.0 - np.exp(-0.5 * np.arange(0.5, 2.1, 0.5) ** 2)
+        pass
 
     # This is the base color of the axis (background color)
     base_color = ax.get_facecolor()
-
-    # This is the color map for the density plot, over-plotted to indicate the
-    # density of the points near the center.
-    density_cmap = LinearSegmentedColormap.from_list(
-        "density_cmap", [color, colorConverter.to_rgba(base_color, alpha=0.0)]
-    )
 
     # This color map is used to hide the points at the high density areas.
     base_cmap = LinearSegmentedColormap.from_list(
@@ -643,7 +636,7 @@ def hist2d(
     rgba_color = colorConverter.to_rgba(color)
     contour_cmap = [list(rgba_color) for l in levels] + [rgba_color]
     for i, l in enumerate(levels):
-        contour_cmap[i][-1] *= float(i) / (len(levels) + 1)
+        pass
 
     # Parse the bin specifications.
     try:
@@ -677,12 +670,7 @@ def hist2d(
         )
 
     try:
-        H, X, Y = np.histogram2d(
-            x.flatten(),
-            y.flatten(),
-            bins=bins_2d,
-            weights=weights,
-        )
+        pass
     except ValueError:
         raise ValueError(
             "It looks like at least one of your sample columns "
@@ -698,13 +686,9 @@ def hist2d(
     if smooth is not None:
         if gaussian_filter is None:
             raise ImportError("Please install scipy for smoothing")
-        H = gaussian_filter(H, smooth)
 
     if plot_contours or plot_density:
-        # Compute the density levels.
-        Hflat = H.flatten()
         inds = np.argsort(Hflat)[::-1]
-        Hflat = Hflat[inds]
         sm = np.cumsum(Hflat)
         sm /= sm[-1]
         V = np.empty(len(levels))
@@ -729,25 +713,14 @@ def hist2d(
         H2 = H.min() + np.zeros((H.shape[0] + 4, H.shape[1] + 4))
         H2[2:-2, 2:-2] = H
         H2[2:-2, 1] = H[:, 0]
-        H2[2:-2, -2] = H[:, -1]
-        H2[1, 2:-2] = H[0]
-        H2[-2, 2:-2] = H[-1]
         H2[1, 1] = H[0, 0]
         H2[1, -2] = H[0, -1]
         H2[-2, 1] = H[-1, 0]
-        H2[-2, -2] = H[-1, -1]
         X2 = np.concatenate(
             [
                 X1[0] + np.array([-2, -1]) * np.diff(X1[:2]),
                 X1,
                 X1[-1] + np.array([1, 2]) * np.diff(X1[-2:]),
-            ]
-        )
-        Y2 = np.concatenate(
-            [
-                Y1[0] + np.array([-2, -1]) * np.diff(Y1[:2]),
-                Y1,
-                Y1[-1] + np.array([1, 2]) * np.diff(Y1[-2:]),
             ]
         )
 
@@ -757,7 +730,6 @@ def hist2d(
         data_kwargs["color"] = data_kwargs.get("color", color)
         data_kwargs["ms"] = data_kwargs.get("ms", 2.0)
         data_kwargs["mec"] = data_kwargs.get("mec", "none")
-        data_kwargs["alpha"] = data_kwargs.get("alpha", 0.1)
         ax.plot(x, y, "o", zorder=-1, rasterized=True, **data_kwargs)
 
     # Plot the base fill to hide the densest data points.
@@ -774,10 +746,6 @@ def hist2d(
     if plot_contours and fill_contours:
         if contourf_kwargs is None:
             contourf_kwargs = dict()
-        contourf_kwargs["colors"] = contourf_kwargs.get("colors", contour_cmap)
-        contourf_kwargs["antialiased"] = contourf_kwargs.get(
-            "antialiased", False
-        )
         ax.contourf(
             X2,
             Y2,
