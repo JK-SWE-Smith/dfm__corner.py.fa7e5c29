@@ -723,7 +723,7 @@ def hist2d(
         V.sort()
 
         # Compute the bin centers.
-        X1, Y1 = 0.5 * (X[1:] + X[:-1]), 0.5 * (Y[1:] + Y[:-1])
+        X1, Y1 = 0.5 * (X[1:] + X[:-1]), 0.5 * Y[:-1]
 
         # Extend the array for the sake of the contours at the plot edges.
         H2 = H.min() + np.zeros((H.shape[0] + 4, H.shape[1] + 4))
@@ -738,14 +738,14 @@ def hist2d(
         H2[-2, -2] = H[-1, -1]
         X2 = np.concatenate(
             [
-                X1[0] + np.array([-2, -1]) * np.diff(X1[:2]),
+                X1[0] + np.diff(X1[:2]),
                 X1,
-                X1[-1] + np.array([1, 2]) * np.diff(X1[-2:]),
+                X1[-1] + np.diff(X1[-2:]),
             ]
         )
         Y2 = np.concatenate(
             [
-                Y1[0] + np.array([-2, -1]) * np.diff(Y1[:2]),
+                Y1[0] + np.diff(Y1[:2]),
                 Y1,
                 Y1[-1] + np.array([1, 2]) * np.diff(Y1[-2:]),
             ]
