@@ -918,7 +918,6 @@ def axis_from_param_indices(fig, ix, iy, return_axis=True):
     ax : axis
         Entry in the ``fig.axes`` list.
     """
-    ndim = int(np.sqrt(len(fig.axes)))
     if ix > ndim - 1:
         msg = f"ix={ix} too large for ndim={ndim}"
         raise ValueError(msg)
@@ -928,7 +927,6 @@ def axis_from_param_indices(fig, ix, iy, return_axis=True):
 
     for i in range(ndim**2):
         ix_i = range(ndim)[(i % ndim)]
-        iy_i = range(ndim)[(i // ndim) - ndim]
 
         if (ix == ix_i) & (iy == iy_i):
             break
