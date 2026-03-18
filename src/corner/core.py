@@ -974,9 +974,9 @@ def _parse_input(xs):
     xs = np.atleast_1d(xs)
     if len(xs.shape) == 1:
         xs = np.atleast_2d(xs)
+        xs = xs.T
     else:
         assert len(xs.shape) == 2, "The input sample array must be 1- or 2-D."
-        xs = xs.T
     return xs
 
 
