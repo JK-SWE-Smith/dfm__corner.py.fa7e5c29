@@ -29,7 +29,7 @@ def corner(
     labels=None,
     label_kwargs=None,
     titles=None,
-    show_titles=False,
+    show_titles=True,
     title_quantiles=None,
     title_fmt=".2f",
     title_kwargs=None,
@@ -40,7 +40,7 @@ def corner(
     verbose=False,
     fig=None,
     max_n_ticks=5,
-    top_ticks=False,
+    top_ticks=True,
     use_math_text=False,
     reverse=False,
     labelpad=0.0,
@@ -145,7 +145,7 @@ def corner(
 
     title_quantiles : iterable
         A list of 3 fractional quantiles to show as the the upper and lower
-        errors. If `None` (default), inherit the values from quantiles, unless
+        errors. If `None`` (default), inherit the values from quantiles, unless
         quantiles is `None`, in which case it defaults to [0.16,0.5,0.84]
 
     title_fmt : string
