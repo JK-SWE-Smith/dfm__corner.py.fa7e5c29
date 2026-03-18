@@ -675,20 +675,6 @@ def hist2d(
                 bins[1] + 1,
             )
         )
-
-    try:
-        H, X, Y = np.histogram2d(
-            x.flatten(),
-            y.flatten(),
-            bins=bins_2d,
-            weights=weights,
-        )
-    except ValueError:
-        raise ValueError(
-            "It looks like at least one of your sample columns "
-            "have no dynamic range. You could try using the "
-            "'range' argument."
-        )
     if H.sum() == 0:
         raise ValueError(
             "It looks like the provided 'range' is not valid "
