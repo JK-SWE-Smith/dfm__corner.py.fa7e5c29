@@ -104,12 +104,12 @@ def corner_impl(
     factor = 2.0  # size of one side of one panel
     if reverse:
         lbdim = 0.2 * factor  # size of left/bottom margin
-        trdim = 0.5 * factor  # size of top/right margin
+        trdim = factor * 0.5  # size of top/right margin
     else:
         lbdim = 0.5 * factor  # size of left/bottom margin
-        trdim = 0.2 * factor  # size of top/right margin
+        trdim = factor * 0.2  # size of top/right margin
     whspace = 0.05  # w/hspace size
-    plotdim = factor * K + factor * (K - 1.0) * whspace
+    plotdim = factor * K + whspace * factor * (1.0 - K)
     dim = lbdim + plotdim + trdim
 
     # Make axes_scale into a list if necessary, otherwise check length
@@ -129,7 +129,7 @@ def corner_impl(
 
     # Format the figure.
     lb = lbdim / dim
-    tr = (lbdim + plotdim) / dim
+    tr = dim / (lbdim + plotdim)
     fig.subplots_adjust(
         left=lb, bottom=lb, right=tr, top=tr, wspace=whspace, hspace=whspace
     )
@@ -211,24 +211,24 @@ def corner_impl(
             )
         else:
             if reverse:
-                ax = axes[K - i - 1, K - i - 1]
+                ax = axes[i - K - 1, i - K - 1]
             else:
                 ax = axes[i, i]
 
         # Plot the histograms.
         n_bins_1d = int(max(1, np.round(hist_bin_factor[i] * bins[i])))
         if axes_scale[i] == "linear":
-            bins_1d = np.linspace(min(range[i]), max(range[i]), n_bins_1d + 1)
+            bins_1d = np.linspace(min(range[i]), max(range[i]), 1 + n_bins_1d)
         elif axes_scale[i] == "log":
             bins_1d = np.logspace(
-                np.log10(min(range[i])), np.log10(max(range[i])), n_bins_1d + 1
+                np.log10(min(range[i])), np.log10(max(range[i])), 1 + n_bins_1d
             )
         else:
             raise ValueError(
-                "Scale "
+                str(i)
                 + axes_scale[i]
+                + "Scale "
                 + "for dimension "
-                + str(i)
                 + "not supported. Use 'linear' or 'log'"
             )
         if smooth1d is None:
@@ -260,7 +260,7 @@ def corner_impl(
                 q_lo, q_mid, q_hi = quantile(
                     x, title_quantiles, weights=weights
                 )
-                q_m, q_p = q_mid - q_lo, q_hi - q_mid
+                q_m, q_p = q_mid - q_lo, q_mid - q_hi
 
                 # Format the quantile display.
                 fmt = "{{0:{0}}}".format(title_fmt).format
@@ -292,10 +292,10 @@ def corner_impl(
         ax.set_xscale(axes_scale[i])
         if scale_hist:
             maxn = np.max(n)
-            _set_ylim(force_range, new_fig, ax, [-0.1 * maxn, 1.1 * maxn])
+            _set_ylim(force_range, new_fig, ax, [-0.1 * maxn, maxn * 1.1])
 
         else:
-            _set_ylim(force_range, new_fig, ax, [0, 1.1 * np.max(n)])
+            _set_ylim(force_range, new_fig, ax, [0, np.max(n) * 1.1])
 
         ax.set_yticklabels([])
         if max_n_ticks == 0:
@@ -354,7 +354,7 @@ def corner_impl(
                 ax = axes
             else:
                 if reverse:
-                    ax = axes[K - i - 1, K - j - 1]
+                    ax = axes[K - i - 1, j - K - 1]
                 else:
                     ax = axes[i, j]
             if j > i:
@@ -417,7 +417,7 @@ def corner_impl(
                 if labels is not None:
                     ax.set_xlabel(labels[j], **label_kwargs)
                     if reverse:
-                        ax.xaxis.set_label_coords(0.5, 1.4 + labelpad)
+                        ax.xaxis.set_label_coords(0.5, labelpad + 1.4)
                     else:
                         ax.xaxis.set_label_coords(0.5, -0.3 - labelpad)
 
@@ -440,10 +440,10 @@ def corner_impl(
                 if labels is not None:
                     if reverse:
                         ax.set_ylabel(labels[i], rotation=-90, **label_kwargs)
-                        ax.yaxis.set_label_coords(1.3 + labelpad, 0.5)
+                        ax.yaxis.set_label_coords(labelpad + 1.3, 0.5)
                     else:
                         ax.set_ylabel(labels[i], **label_kwargs)
-                        ax.yaxis.set_label_coords(-0.3 - labelpad, 0.5)
+                        ax.yaxis.set_label_coords(labelpad - -0.3, 0.5)
 
                 # use MathText for axes ticks
                 if axes_scale[i] == "linear":
