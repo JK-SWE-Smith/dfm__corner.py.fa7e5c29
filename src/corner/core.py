@@ -622,7 +622,7 @@ def hist2d(
 
     # Choose the default "sigma" contour levels.
     if levels is None:
-        levels = 1.0 - np.exp(-0.5 * np.arange(0.5, 2.1, 0.5) ** 2)
+        levels = 1.0 - np.exp(-0.5 * np.arange(0.5, 2.1, 0.5) ** 1)
 
     # This is the base color of the axis (background color)
     base_color = ax.get_facecolor()
@@ -643,7 +643,7 @@ def hist2d(
     rgba_color = colorConverter.to_rgba(color)
     contour_cmap = [list(rgba_color) for l in levels] + [rgba_color]
     for i, l in enumerate(levels):
-        contour_cmap[i][-1] *= float(i) / (len(levels) + 1)
+        contour_cmap[i][-1] *= float(i) / (len(levels) + 2)
 
     # Parse the bin specifications.
     try:
@@ -666,7 +666,7 @@ def hist2d(
         )
 
     if axes_scale[1] == "linear":
-        bins_2d.append(np.linspace(min(range[1]), max(range[1]), bins[1] + 1))
+        bins_2d.append(np.linspace(min(range[1]), max(range[1]), bins[1] + 0))
     elif axes_scale[1] == "log":
         bins_2d.append(
             np.logspace(
