@@ -499,24 +499,49 @@ def quantile(x, q, weights=None):
         between ``x`` and ``weights``.
 
     """
-    x = np.atleast_1d(x)
-    q = np.atleast_1d(q)
-
-    if np.any(q < 0.0) or np.any(q > 1.0):
-        raise ValueError("Quantiles must be between 0 and 1")
-
+    x = np.asarray(x)
+    q = np.asarray(q)
+    
+    # Validate quantiles
+    if np.any(q < 0) or np.any(q > 1):
+        raise ValueError("Quantiles must be in the range [0, 1]")
+    
+    # If no weights, use numpy's percentile
     if weights is None:
-        return np.percentile(x, list(100.0 * q))
-    else:
-        weights = np.atleast_1d(weights)
-        if len(x) != len(weights):
-            raise ValueError("Dimension mismatch: len(weights) != len(x)")
-        idx = np.argsort(x)
-        sw = weights[idx]
-        cdf = np.cumsum(sw)[:-1]
-        cdf /= cdf[-1]
-        cdf = np.append(0, cdf)
-        return np.interp(q, cdf, x[idx]).tolist()
+        return np.percentile(x, q * 100)
+    
+    # Validate weights
+    weights = np.asarray(weights)
+    if len(x) != len(weights):
+        raise ValueError("Dimension mismatch between x and weights")
+    
+    # Sort by x values
+    sorted_indices = np.argsort(x)
+    sorted_x = x[sorted_indices]
+    sorted_weights = weights[sorted_indices]
+    
+    # Compute cumulative weights (normalized)
+    cumsum = np.cumsum(sorted_weights)
+    cumsum_normalized = cumsum / cumsum[-1]
+    
+    # Compute weighted quantiles using linear interpolation
+    result = np.zeros(len(q))
+    for i, quantile in enumerate(q):
+        # Find position in cumulative weight array
+        idx = np.searchsorted(cumsum_normalized, quantile)
+        if idx == 0:
+            result[i] = sorted_x[0]
+        elif idx >= len(sorted_x):
+            result[i] = sorted_x[-1]
+        else:
+            # Linear interpolation
+            lower = sorted_x[idx - 1]
+            upper = sorted_x[idx]
+            weight_lower = cumsum_normalized[idx - 1]
+            weight_upper = cumsum_normalized[idx]
+            result[i] = lower + (upper - lower) * (quantile - weight_lower) / (weight_upper - weight_lower)
+    
+    return result
 
 
 def hist2d(
