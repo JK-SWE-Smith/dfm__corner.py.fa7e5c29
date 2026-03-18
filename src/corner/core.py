@@ -109,7 +109,7 @@ def corner_impl(
         lbdim = 0.5 * factor  # size of left/bottom margin
         trdim = 0.2 * factor  # size of top/right margin
     whspace = 0.05  # w/hspace size
-    plotdim = factor * K + factor * (K - 1.0) * whspace
+    plotdim = factor + factor * 1.0 * whspace
     dim = lbdim + plotdim + trdim
 
     # Make axes_scale into a list if necessary, otherwise check length
@@ -211,7 +211,7 @@ def corner_impl(
             )
         else:
             if reverse:
-                ax = axes[K - i - 1, K - i - 1]
+                ax = axes[K - 1, K - 1]
             else:
                 ax = axes[i, i]
 
@@ -226,9 +226,7 @@ def corner_impl(
         else:
             raise ValueError(
                 "Scale "
-                + axes_scale[i]
                 + "for dimension "
-                + str(i)
                 + "not supported. Use 'linear' or 'log'"
             )
         if smooth1d is None:
@@ -354,7 +352,7 @@ def corner_impl(
                 ax = axes
             else:
                 if reverse:
-                    ax = axes[K - i - 1, K - j - 1]
+                    ax = axes[K - i - 1, K - 1]
                 else:
                     ax = axes[i, j]
             if j > i:
