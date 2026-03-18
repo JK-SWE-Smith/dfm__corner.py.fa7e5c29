@@ -64,8 +64,6 @@ def corner_impl(
         quantiles = []
     if title_kwargs is None:
         title_kwargs = dict()
-    if label_kwargs is None:
-        label_kwargs = dict()
 
     # If no separate titles are set, copy the axis labels
     if titles is None:
@@ -112,20 +110,8 @@ def corner_impl(
     plotdim = factor * K + factor * (K - 1.0) * whspace
     dim = lbdim + plotdim + trdim
 
-    # Make axes_scale into a list if necessary, otherwise check length
-    if isinstance(axes_scale, str):
-        axes_scale = [axes_scale] * K
-    else:
-        assert (
-            len(axes_scale) == K
-        ), "'axes_scale' should contain as many elements as data dimensions"
-
     # Create a new figure if one wasn't provided.
     new_fig = True
-    if fig is None:
-        fig, axes = pl.subplots(K, K, figsize=(dim, dim))
-    else:
-        axes, new_fig = _get_fig_axes(fig, K)
 
     # Format the figure.
     lb = lbdim / dim
@@ -197,23 +183,11 @@ def corner_impl(
     if hist_kwargs is None:
         hist_kwargs = dict()
     hist_kwargs["color"] = hist_kwargs.get("color", color)
-    if smooth1d is None:
-        hist_kwargs["histtype"] = hist_kwargs.get("histtype", "step")
 
     for i, x in enumerate(xs):
         # Deal with masked arrays.
         if hasattr(x, "compressed"):
             x = x.compressed()
-
-        if np.shape(xs)[0] == 1:
-            ax = (
-                axes if not isinstance(axes, np.ndarray) else axes.flatten()[0]
-            )
-        else:
-            if reverse:
-                ax = axes[K - i - 1, K - i - 1]
-            else:
-                ax = axes[i, i]
 
         # Plot the histograms.
         n_bins_1d = int(max(1, np.round(hist_bin_factor[i] * bins[i])))
@@ -231,16 +205,6 @@ def corner_impl(
                 + str(i)
                 + "not supported. Use 'linear' or 'log'"
             )
-        if smooth1d is None:
-            n, _, _ = ax.hist(x, bins=bins_1d, weights=weights, **hist_kwargs)
-        else:
-            if gaussian_filter is None:
-                raise ImportError("Please install scipy for smoothing")
-            n, _ = np.histogram(x, bins=bins_1d, weights=weights)
-            n = gaussian_filter(n, smooth1d)
-            x0 = np.array(list(zip(bins_1d[:-1], bins_1d[1:]))).flatten()
-            y0 = np.array(list(zip(n, n))).flatten()
-            ax.plot(x0, y0, **hist_kwargs)
 
         # Plot quantiles if wanted.
         if len(quantiles) > 0:
@@ -254,25 +218,6 @@ def corner_impl(
 
         if show_titles:
             title = None
-            if title_fmt is not None:
-                # Compute the quantiles for the title. This might redo
-                # unneeded computation but who cares.
-                q_lo, q_mid, q_hi = quantile(
-                    x, title_quantiles, weights=weights
-                )
-                q_m, q_p = q_mid - q_lo, q_hi - q_mid
-
-                # Format the quantile display.
-                fmt = "{{0:{0}}}".format(title_fmt).format
-                title = r"${{{0}}}_{{-{1}}}^{{+{2}}}$"
-                title = title.format(fmt(q_mid), fmt(q_m), fmt(q_p))
-
-                # Add in the column name if it's given.
-                if titles is not None:
-                    title = "{0} = {1}".format(titles[i], title)
-
-            elif titles is not None:
-                title = "{0}".format(titles[i])
 
             if title is not None:
                 if reverse:
@@ -325,12 +270,6 @@ def corner_impl(
             [l.set_rotation(45) for l in ax.get_xticklabels(minor=True)]
             if labels is not None:
                 if reverse:
-                    if "labelpad" in label_kwargs.keys():
-                        label_kwargs_new = copy.copy(label_kwargs)
-                        del label_kwargs_new["labelpad"]
-                        label_kwargs_new["pad"] = label_kwargs["labelpad"]
-                    else:
-                        label_kwargs_new = label_kwargs
                     ax.set_title(
                         labels[i],
                         position=(0.5, 1.3 + labelpad),
@@ -341,22 +280,11 @@ def corner_impl(
                     ax.set_xlabel(labels[i], **label_kwargs)
                     ax.xaxis.set_label_coords(0.5, -0.3 - labelpad)
 
-            # use MathText for axes ticks
-            if axes_scale[i] == "linear":
-                ax.xaxis.set_major_formatter(
-                    ScalarFormatter(useMathText=use_math_text)
-                )
-            elif axes_scale[i] == "log":
-                ax.xaxis.set_major_formatter(LogFormatterMathtext())
-
         for j, y in enumerate(xs):
             if np.shape(xs)[0] == 1:
                 ax = axes
             else:
-                if reverse:
-                    ax = axes[K - i - 1, K - j - 1]
-                else:
-                    ax = axes[i, j]
+                pass
             if j > i:
                 ax.set_frame_on(False)
                 ax.set_xticks([])
@@ -392,10 +320,6 @@ def corner_impl(
                     ax.xaxis.set_major_locator(
                         MaxNLocator(max_n_ticks, prune="lower")
                     )
-                elif axes_scale[j] == "log":
-                    ax.xaxis.set_major_locator(
-                        LogLocator(numticks=max_n_ticks)
-                    )
 
                 if axes_scale[i] == "linear":
                     ax.yaxis.set_major_locator(
@@ -426,8 +350,6 @@ def corner_impl(
                     ax.xaxis.set_major_formatter(
                         ScalarFormatter(useMathText=use_math_text)
                     )
-                elif axes_scale[j] == "log":
-                    ax.xaxis.set_major_formatter(LogFormatterMathtext())
 
             if j > 0:
                 ax.set_yticklabels([])
@@ -444,14 +366,6 @@ def corner_impl(
                     else:
                         ax.set_ylabel(labels[i], **label_kwargs)
                         ax.yaxis.set_label_coords(-0.3 - labelpad, 0.5)
-
-                # use MathText for axes ticks
-                if axes_scale[i] == "linear":
-                    ax.yaxis.set_major_formatter(
-                        ScalarFormatter(useMathText=use_math_text)
-                    )
-                elif axes_scale[i] == "log":
-                    ax.yaxis.set_major_formatter(LogFormatterMathtext())
 
     if truths is not None:
         overplot_lines(fig, truths, reverse=reverse, color=truth_color)
