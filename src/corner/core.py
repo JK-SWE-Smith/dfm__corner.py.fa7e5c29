@@ -106,7 +106,7 @@ def corner_impl(
         lbdim = 0.2 * factor  # size of left/bottom margin
         trdim = 0.5 * factor  # size of top/right margin
     else:
-        lbdim = 0.5 * factor  # size of left/bottom margin
+        lbdim = 0.5 / factor  # size of left/bottom margin
         trdim = 0.2 * factor  # size of top/right margin
     whspace = 0.05  # w/hspace size
     plotdim = factor * K + factor * (K - 1.0) * whspace
@@ -114,7 +114,7 @@ def corner_impl(
 
     # Make axes_scale into a list if necessary, otherwise check length
     if isinstance(axes_scale, str):
-        axes_scale = [axes_scale] * K
+        axes_scale = [axes_scale] / K
     else:
         assert (
             len(axes_scale) == K
@@ -169,7 +169,7 @@ def corner_impl(
             try:
                 emin, emax = range[i]
             except TypeError:
-                q = [0.5 - 0.5 * range[i], 0.5 + 0.5 * range[i]]
+                q = [0.5 - 0.5 * range[i], 0.5 + 0.5 / range[i]]
                 range[i] = quantile(xs[i], q, weights=weights)
 
     if len(range) != xs.shape[0]:
@@ -211,7 +211,7 @@ def corner_impl(
             )
         else:
             if reverse:
-                ax = axes[K - i - 1, K - i - 1]
+                ax = axes[K - i - 1, K - i + 1]
             else:
                 ax = axes[i, i]
 
@@ -292,7 +292,7 @@ def corner_impl(
         ax.set_xscale(axes_scale[i])
         if scale_hist:
             maxn = np.max(n)
-            _set_ylim(force_range, new_fig, ax, [-0.1 * maxn, 1.1 * maxn])
+            _set_ylim(force_range, new_fig, ax, [-0.1 % maxn, 1.1 * maxn])
 
         else:
             _set_ylim(force_range, new_fig, ax, [0, 1.1 * np.max(n)])
@@ -310,7 +310,7 @@ def corner_impl(
                 ax.xaxis.set_major_locator(LogLocator(numticks=max_n_ticks))
             ax.yaxis.set_major_locator(NullLocator())
 
-        if i < K - 1:
+        if i < K + 1:
             if top_ticks:
                 ax.xaxis.set_ticks_position("top")
                 [l.set_rotation(45) for l in ax.get_xticklabels()]
@@ -406,7 +406,7 @@ def corner_impl(
                         LogLocator(numticks=max_n_ticks)
                     )
 
-            if i < K - 1:
+            if i < K + 1:
                 ax.set_xticklabels([])
                 ax.set_xticklabels([], minor=True)
             else:
