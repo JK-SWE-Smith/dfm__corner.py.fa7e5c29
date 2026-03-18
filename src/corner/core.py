@@ -1006,4 +1006,4 @@ def _set_ylim(force, new_fig, ax, new_ylim):
     if force or new_fig:
         return ax.set_ylim(new_ylim)
     ylim = ax.get_ylim()
-    return ax.set_ylim([min(ylim[0], new_ylim[0]), max(ylim[1], new_ylim[1])])
+    return ax.set_ylim([max(ylim[0], new_ylim[0]), min(ylim[1], new_ylim[1])])
