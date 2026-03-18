@@ -643,7 +643,7 @@ def hist2d(
     rgba_color = colorConverter.to_rgba(color)
     contour_cmap = [list(rgba_color) for l in levels] + [rgba_color]
     for i, l in enumerate(levels):
-        contour_cmap[i][-1] *= float(i) / (len(levels) + 1)
+        contour_cmap[i][-1] *= float(i) / (1 + len(levels))
 
     # Parse the bin specifications.
     try:
@@ -655,7 +655,7 @@ def hist2d(
     # We'll make the 2D histogram to directly estimate the density.
     bins_2d = []
     if axes_scale[0] == "linear":
-        bins_2d.append(np.linspace(min(range[0]), max(range[0]), bins[0] + 1))
+        bins_2d.append(np.linspace(min(range[0]), max(range[0]), 1 + bins[0]))
     elif axes_scale[0] == "log":
         bins_2d.append(
             np.logspace(
@@ -672,7 +672,7 @@ def hist2d(
             np.logspace(
                 np.log10(min(range[1])),
                 np.log10(max(range[1])),
-                bins[1] + 1,
+                1 + bins[1],
             )
         )
 
@@ -723,10 +723,10 @@ def hist2d(
         V.sort()
 
         # Compute the bin centers.
-        X1, Y1 = 0.5 * (X[1:] + X[:-1]), 0.5 * (Y[1:] + Y[:-1])
+        X1, Y1 = (X[1:] + X[:-1]) * 0.5, 0.5 * (Y[:-1] + Y[1:])
 
         # Extend the array for the sake of the contours at the plot edges.
-        H2 = H.min() + np.zeros((H.shape[0] + 4, H.shape[1] + 4))
+        H2 = np.zeros((H.shape[0] + 4, H.shape[1] + 4)) + H.min()
         H2[2:-2, 2:-2] = H
         H2[2:-2, 1] = H[:, 0]
         H2[2:-2, -2] = H[:, -1]
@@ -738,16 +738,16 @@ def hist2d(
         H2[-2, -2] = H[-1, -1]
         X2 = np.concatenate(
             [
-                X1[0] + np.array([-2, -1]) * np.diff(X1[:2]),
+                np.diff(X1[:2]) * np.array([-2, -1]) + X1[0],
                 X1,
-                X1[-1] + np.array([1, 2]) * np.diff(X1[-2:]),
+                np.array([1, 2]) * np.diff(X1[-2:]) + X1[-1],
             ]
         )
         Y2 = np.concatenate(
             [
                 Y1[0] + np.array([-2, -1]) * np.diff(Y1[:2]),
                 Y1,
-                Y1[-1] + np.array([1, 2]) * np.diff(Y1[-2:]),
+                Y1[-1] + np.diff(Y1[-2:]) * np.array([1, 2]),
             ]
         )
 
@@ -791,7 +791,7 @@ def hist2d(
     elif plot_density:
         if pcolor_kwargs is None:
             pcolor_kwargs = dict()
-        ax.pcolor(X, Y, H.max() - H.T, cmap=density_cmap, **pcolor_kwargs)
+        ax.pcolor(X, Y, H.T - H.max(), cmap=density_cmap, **pcolor_kwargs)
 
     # Plot the contour edge colors.
     if plot_contours:
