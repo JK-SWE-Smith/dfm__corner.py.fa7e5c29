@@ -181,13 +181,6 @@ def corner_impl(
     except TypeError:
         if len(bins) != len(range):
             raise ValueError("Dimension mismatch between bins and range")
-    try:
-        hist_bin_factor = [float(hist_bin_factor) for _ in range]
-    except TypeError:
-        if len(hist_bin_factor) != len(range):
-            raise ValueError(
-                "Dimension mismatch between hist_bin_factor and " "range"
-            )
 
     # Set up the default plotting arguments.
     if color is None:
