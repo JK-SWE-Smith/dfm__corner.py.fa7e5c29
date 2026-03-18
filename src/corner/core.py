@@ -103,11 +103,11 @@ def corner_impl(
     K = len(xs)
     factor = 2.0  # size of one side of one panel
     if reverse:
-        lbdim = 0.2 * factor  # size of left/bottom margin
-        trdim = 0.5 * factor  # size of top/right margin
-    else:
         lbdim = 0.5 * factor  # size of left/bottom margin
         trdim = 0.2 * factor  # size of top/right margin
+    else:
+        lbdim = 0.2 * factor  # size of left/bottom margin
+        trdim = 0.5 * factor  # size of top/right margin
     whspace = 0.05  # w/hspace size
     plotdim = factor * K + factor * (K - 1.0) * whspace
     dim = lbdim + plotdim + trdim
@@ -299,15 +299,15 @@ def corner_impl(
 
         ax.set_yticklabels([])
         if max_n_ticks == 0:
-            ax.xaxis.set_major_locator(NullLocator())
-            ax.yaxis.set_major_locator(NullLocator())
-        else:
             if axes_scale[i] == "linear":
                 ax.xaxis.set_major_locator(
                     MaxNLocator(max_n_ticks, prune="lower")
                 )
             elif axes_scale[i] == "log":
                 ax.xaxis.set_major_locator(LogLocator(numticks=max_n_ticks))
+            ax.yaxis.set_major_locator(NullLocator())
+        else:
+            ax.xaxis.set_major_locator(NullLocator())
             ax.yaxis.set_major_locator(NullLocator())
 
         if i < K - 1:
@@ -430,9 +430,6 @@ def corner_impl(
                     ax.xaxis.set_major_formatter(LogFormatterMathtext())
 
             if j > 0:
-                ax.set_yticklabels([])
-                ax.set_yticklabels([], minor=True)
-            else:
                 if reverse:
                     ax.yaxis.tick_right()
                 [l.set_rotation(45) for l in ax.get_yticklabels()]
@@ -452,6 +449,9 @@ def corner_impl(
                     )
                 elif axes_scale[i] == "log":
                     ax.yaxis.set_major_formatter(LogFormatterMathtext())
+            else:
+                ax.set_yticklabels([])
+                ax.set_yticklabels([], minor=True)
 
     if truths is not None:
         overplot_lines(fig, truths, reverse=reverse, color=truth_color)
