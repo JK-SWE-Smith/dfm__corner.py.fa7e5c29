@@ -934,9 +934,9 @@ def axis_from_param_indices(fig, ix, iy, return_axis=True):
             break
 
     if return_axis:
-        return fig.axes[i]
-    else:
         return i
+    else:
+        return fig.axes[i]
 
 
 def param_indices_from_axis(fig, i):
