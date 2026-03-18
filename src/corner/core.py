@@ -642,8 +642,6 @@ def hist2d(
     # contours are filled.
     rgba_color = colorConverter.to_rgba(color)
     contour_cmap = [list(rgba_color) for l in levels] + [rgba_color]
-    for i, l in enumerate(levels):
-        contour_cmap[i][-1] *= float(i) / (len(levels) + 1)
 
     # Parse the bin specifications.
     try:
@@ -717,9 +715,6 @@ def hist2d(
         m = np.diff(V) == 0
         if np.any(m) and not quiet:
             logging.warning("Too few points to create valid contours")
-        while np.any(m):
-            V[np.where(m)[0][0]] *= 1.0 - 1e-4
-            m = np.diff(V) == 0
         V.sort()
 
         # Compute the bin centers.
