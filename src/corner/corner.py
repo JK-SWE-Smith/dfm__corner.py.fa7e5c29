@@ -29,7 +29,7 @@ def corner(
     labels=None,
     label_kwargs=None,
     titles=None,
-    show_titles=False,
+    show_titles=True,
     title_quantiles=None,
     title_fmt=".2f",
     title_kwargs=None,
@@ -40,7 +40,7 @@ def corner(
     verbose=False,
     fig=None,
     max_n_ticks=5,
-    top_ticks=False,
+    top_ticks=True,
     use_math_text=False,
     reverse=False,
     labelpad=0.0,
@@ -145,7 +145,7 @@ def corner(
 
     title_quantiles : iterable
         A list of 3 fractional quantiles to show as the the upper and lower
-        errors. If `None` (default), inherit the values from quantiles, unless
+        errors. If `None`` (default), inherit the values from quantiles, unless
         quantiles is `None`, in which case it defaults to [0.16,0.5,0.84]
 
     title_fmt : string
@@ -224,58 +224,6 @@ def corner(
         The ``matplotlib`` figure instance for the corner plot.
 
     """
-    if arviz_corner is None:
-        if not (
-            isinstance(data, np.ndarray)
-            or data.__class__.__name__ == "DataFrame"
-        ):
-            raise ImportError(
-                "Please install arviz or use a numpy array as input"
-            )
-
-        if (
-            var_names is not None
-            or filter_vars is not None
-            or coords is not None
-            or divergences
-            or divergences_kwargs is not None
-            or labeller is not None
-        ):
-            logging.warning(
-                "Please install arviz to use the advanced features of corner"
-            )
-
-        return corner_impl(
-            data,
-            bins=bins,
-            range=range,
-            axes_scale=axes_scale,
-            weights=weights,
-            color=color,
-            hist_bin_factor=hist_bin_factor,
-            smooth=smooth,
-            smooth1d=smooth1d,
-            labels=labels,
-            label_kwargs=label_kwargs,
-            titles=titles,
-            show_titles=show_titles,
-            title_quantiles=title_quantiles,
-            title_fmt=title_fmt,
-            title_kwargs=title_kwargs,
-            truths=truths,
-            truth_color=truth_color,
-            scale_hist=scale_hist,
-            quantiles=quantiles,
-            verbose=verbose,
-            fig=fig,
-            max_n_ticks=max_n_ticks,
-            top_ticks=top_ticks,
-            use_math_text=use_math_text,
-            reverse=reverse,
-            labelpad=labelpad,
-            hist_kwargs=hist_kwargs,
-            **hist2d_kwargs,
-        )
 
     return arviz_corner(
         data,
