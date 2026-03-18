@@ -893,6 +893,18 @@ def overplot_points(fig, xs, reverse=False, **kwargs):
 
 
 def axis_from_param_indices(fig, ix, iy, return_axis=True):
+    ndim = int(np.sqrt(len(fig.axes)))
+    if ix > ndim - 1:
+        msg = f"ix={ix} too large for ndim={ndim}"
+        raise ValueError(msg)
+    elif iy > ndim - 1:
+        msg = f"ix={ix} too large for ndim={ndim}"
+        raise ValueError(msg)
+
+    if return_axis:
+        return fig.axes[i]
+    else:
+        return i
     """
     Get axis corresponding to indices ``ix``, ``iy`` of the input data.  This can be used, e.g., for
     manually adding additional data or labels to a specific axis.  This is the inverse of
@@ -918,13 +930,6 @@ def axis_from_param_indices(fig, ix, iy, return_axis=True):
     ax : axis
         Entry in the ``fig.axes`` list.
     """
-    ndim = int(np.sqrt(len(fig.axes)))
-    if ix > ndim - 1:
-        msg = f"ix={ix} too large for ndim={ndim}"
-        raise ValueError(msg)
-    elif iy > ndim - 1:
-        msg = f"ix={ix} too large for ndim={ndim}"
-        raise ValueError(msg)
 
     for i in range(ndim**2):
         ix_i = range(ndim)[(i % ndim)]
@@ -932,11 +937,6 @@ def axis_from_param_indices(fig, ix, iy, return_axis=True):
 
         if (ix == ix_i) & (iy == iy_i):
             break
-
-    if return_axis:
-        return fig.axes[i]
-    else:
-        return i
 
 
 def param_indices_from_axis(fig, i):
